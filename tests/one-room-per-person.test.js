@@ -157,3 +157,55 @@ test('T6: đặt lặp hằng tuần vướng toàn bộ các tuần do trùng l
   assert.match(response.body.error, /bạn đã có lịch/i);
   assert.equal((await app.listBookings()).filter((item) => item.title === 'Chuỗi trùng toàn bộ ở Trúc').length, 0);
 });
+
+test('T7: đặt chồng giờ một phần (khác giờ bắt đầu) ở phòng khác vẫn bị từ chối', async () => {
+  assert.equal(
+    (await app.book({roomId: 1, owner: 'Nam', date: '2099-08-20', startTime: '09:00', endTime: '10:00', title: 'Lịch gốc 9h-10h'})).status,
+    201,
+  );
+
+  const overlapLater = await app.book({
+    roomId: 2,
+    owner: 'Nam',
+    date: '2099-08-20',
+    startTime: '09:30',
+    endTime: '10:30',
+    title: 'Chồng đuôi 9h30-10h30',
+  });
+  assert.equal(overlapLater.status, 409);
+  assert.match(overlapLater.body.error, /bạn đã có lịch/i);
+
+  const overlapEarlier = await app.book({
+    roomId: 3,
+    owner: 'Nam',
+    date: '2099-08-20',
+    startTime: '08:30',
+    endTime: '09:30',
+    title: 'Chồng đầu 8h30-9h30',
+  });
+  assert.equal(overlapEarlier.status, 409);
+  assert.match(overlapEarlier.body.error, /bạn đã có lịch/i);
+});
+
+test('T8: đặt lặp hằng tuần chồng giờ một phần (khác giờ bắt đầu) ở phòng khác vẫn báo vướng', async () => {
+  assert.equal(
+    (await app.book({roomId: 1, owner: 'Nam', date: '2099-09-08', startTime: '09:00', endTime: '10:00', title: 'Chặn lặp chồng một phần'})).status,
+    201,
+  );
+
+  const response = await app.book({
+    roomId: 2,
+    owner: 'Nam',
+    date: '2099-09-01',
+    startTime: '09:30',
+    endTime: '10:30',
+    title: 'Chuỗi chồng một phần',
+    repeatWeekly: true,
+    weeks: 3,
+  });
+
+  assert.equal(response.status, 409);
+  assert.equal(response.body.partialConflict, true);
+  assert.deepEqual(response.body.conflictDates, ['2099-09-08']);
+  assert.match(response.body.error, /bạn đã có lịch/i);
+});
