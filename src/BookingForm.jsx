@@ -78,6 +78,7 @@ export default function BookingForm({initialRoomId, initialDate}) {
 
       if (response.status === 409 && result.partialConflict) {
         setConflictModal({
+          error: result.error || '',
           conflictDates: result.conflictDates || [],
           availableDates: result.availableDates || [],
         });
@@ -207,7 +208,9 @@ export default function BookingForm({initialRoomId, initialDate}) {
               Trùng lịch một số tuần
             </h2>
             <p className="modal-body">
-              Các ngày sau đã có lịch đặt trong khung giờ {form.startTime}–{form.endTime}:
+              {conflictModal.error
+                ? `${conflictModal.error} (${form.startTime}–${form.endTime}):`
+                : `Các ngày sau đã có lịch đặt trong khung giờ ${form.startTime}–${form.endTime}:`}
             </p>
             <ul className="conflict-list">
               {conflictModal.conflictDates.map((date) => (
